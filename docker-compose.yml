@@ -1,0 +1,80 @@
+version: "3.8"
+
+services:
+  frm:
+    container_name: frm
+    image: family-resource-management:0.1.0
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VERSION: "0.1.0"
+        # 国内网络默认走 goproxy.cn，可在 .env 中覆盖
+        GOPROXY: "${GOPROXY:-https://goproxy.cn,direct}"
+
+    restart: unless-stopped
+
+    # 与宿主机 frm-data 的属主保持一致，避免 SQLite 无法写入。
+    # 默认值对应本机 frm-data 的 1026:100；如你的 uid/gid 不同，
+    # 在 .env 中设置 PUID/PGID 即可。
+    user: "${PUID:-1026}:${PGID:-100}"
+
+    ports:
+      - "8080:8080"
+
+    volumes:
+      # 宿主机数据库目录挂载到容器 /data
+      - ./frm-data:/data
+
+    environment:
+      APP_ENV: production
+      HTTP_ADDR: ":8080"
+      SQLITE_PATH: /data/family.db
+      LOG_LEVEL: info
+
+    stop_grace_period: 15s
+
+  assistant:
+    container_name: frm-assistant
+    image: family-resource-management-assistant:0.1.0
+
+    build:
+      context: ./assistant
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+    depends_on:
+      - frm
+
+    ports:
+      - "8090:8090"
+
+    environment:
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-chat}
+      FRM_BASE_URL: http://frm:8080
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8090"
+      ASSISTANT_DB_PATH: /data/assistant.db
+      SESSION_TTL_MINUTES: "60"
+      REQUEST_TIMEOUT_SECONDS: "15"
+
+    volumes:
+      - assistant-data:/data
+
+    healthcheck:
+      test:
+        - CMD
+        - /app/.venv/bin/python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/healthz', timeout=2)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+    stop_grace_period: 15s
+
+volumes:
+  assistant-data:

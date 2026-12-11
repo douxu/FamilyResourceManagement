@@ -1,34 +1,41 @@
-# If you prefer the allow list template instead of the deny list, see community template:
-# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
-#
-# Binaries for programs and plugins
+# Build output
+/bin/
+/server
 *.exe
-*.exe~
-*.dll
-*.so
-*.dylib
 
-# Test binary, built with `go test -c`
-*.test
+# Runtime data
+/data/
+/frm-data/
+*.db
+*.db-shm
+*.db-wal
 
-# Code coverage profiles and other test artifacts
-*.out
-coverage.html
-coverage.txt
-coverage.xml
-*.coverprofile
-profile.cov
-
-# Dependency directories (remove the comment below to include it)
-# vendor/
-
-# Go workspace file
-go.work
-go.work.sum
-
-# env file
+# Environment
 .env
 
-# Editor/IDE
-# .idea/
-# .vscode/
+# Local YAML overrides that may contain DeepSeek keys.
+# Do not use a blanket *.yaml rule: api/openapi.yaml, docker-compose.yml and
+# openspec/config.yaml are required project files.
+/docker-compose.override.yml
+/docker-compose.override.yaml
+/config.yaml
+/config.local.yaml
+/assistant/config.yaml
+/assistant/config.local.yaml
+
+# Python assistant
+assistant/.venv/
+assistant/data/
+assistant/__pycache__/
+assistant/.pytest_cache/
+**/__pycache__/
+*.pyc
+
+# Test / coverage
+coverage.out
+*.test
+
+# Editor
+.idea/
+.vscode/
+.DS_Store

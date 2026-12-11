@@ -1,0 +1,14 @@
+# Local Docker Compose override template.
+#
+# Usage:
+#   cp docker-compose.override.example.yml docker-compose.override.yml
+#   # Replace the placeholder below with your real DeepSeek key.
+#
+# docker-compose.override.yml is ignored by .gitignore and must never be
+# committed. Docker Compose loads it automatically after docker-compose.yml.
+
+services:
+  assistant:
+    environment:
+      DEEPSEEK_API_KEY: "sk-replace-with-your-deepseek-key"
+      # DEEPSEEK_MODEL: "deepseek-chat"

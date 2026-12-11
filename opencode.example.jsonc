@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "family_assistant": {
+        "type": "remote",
+        "url": "http://127.0.0.1:8090/mcp",
+        "oauth": false,
+        "codemode": false,
+        "headers": {
+          "Authorization": "Bearer {env:FRM_API_TOKEN}"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,228 @@
+{
+  "name": "family-resource-management",
+  "version": "0.1.0",
+  "description": "家庭资源管理系统的内部工具契约。每个工具映射到一个 HTTP 接口；create_item、search_items、list_expiring_items 已实现，get_item、move_item、adjust_quantity 当前返回 501。",
+  "transport": {
+    "type": "http",
+    "baseUrl": "http://localhost:8080"
+  },
+  "auth": {
+    "type": "bearer",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "search_items",
+      "description": "按名称、分类、位置查询物品。回答“备用电池在哪里？”这类问题。所有条件可选，多个条件为 AND 关系，name 为模糊匹配。",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/items"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "物品名称关键字（模糊匹配）"
+          },
+          "category": {
+            "type": "string",
+            "description": "分类精确匹配，例如 食品、日用品、工具、药品"
+          },
+          "location": {
+            "type": "string",
+            "description": "存放位置精确匹配"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1,
+            "description": "页码，从 1 开始"
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "每页条数"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_item",
+      "description": "获取某件物品的详细信息。回答“这台吸尘器什么时候买的？”这类问题。",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/items/{id}"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "物品 ID"
+          }
+        },
+        "required": ["id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_expiring_items",
+      "description": "查询即将过期的物品。回答“下个月有哪些食品要过期？”这类问题。只返回设置了保质期且到期日不晚于“今天 + within_days”的物品。",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/items/expiring"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "within_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650,
+            "default": 30,
+            "description": "未来多少天内到期，默认 30 天"
+          },
+          "category": {
+            "type": "string",
+            "description": "分类精确匹配"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_item",
+      "description": "登记新物品。回答“录入刚买的两包咖啡豆”这类需求。数量省略时默认为 0；数量大于 0 时必须提供单位。",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/items"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "物品名称"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "分类，例如 食品、日用品、工具、药品"
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "初始存放位置"
+          },
+          "quantity": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0,
+                "default": 0
+              },
+              "unit": {
+                "type": "string",
+                "maxLength": 32
+              }
+            },
+            "required": ["amount", "unit"],
+            "additionalProperties": false
+          },
+          "expiry_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "保质期，格式 YYYY-MM-DD"
+          },
+          "purchased_at": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "购买日期，格式 YYYY-MM-DD"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "move_item",
+      "description": "更新存放位置。回答“把帐篷的位置改成储藏室”这类需求。只修改位置，不改变其他字段。",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/items/{id}/location"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "物品 ID"
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "新的存放位置，不能为空"
+          }
+        },
+        "required": ["id", "location"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "adjust_quantity",
+      "description": "调整库存数量。回答“洗衣液用掉了一瓶”这类需求。delta 为增量：消耗用负数，补货用正数；调整后数量不能小于 0。",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/items/{id}/quantity-adjustments"
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "物品 ID"
+          },
+          "delta": {
+            "type": "number",
+            "description": "数量增量；消耗为负数，补货为正数"
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "可选；提供时必须与物品现有单位一致"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 256,
+            "description": "调整原因，例如 日常使用、补货"
+          }
+        },
+        "required": ["id", "delta"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
